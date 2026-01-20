@@ -1,0 +1,167 @@
+# Memos Project Agent Skill File
+# AI agents 使用此文件进行 Go 项目技术选型和代码规范
+
+project:
+  name: "memos"
+  description: "Self-hosted knowledge management platform"
+  language: "Go"
+  type: "Web Application"
+
+http_framework:
+  name: "Echo"
+  import: "github.com/labstack/echo/v4"
+  version: "v4"
+  key_middleware:
+    - Recover: "github.com/labstack/echo/v4/middleware"
+    - CORS
+    - Logger
+    - RequestID
+  patterns:
+    - "Group routing: echo.Group()"
+    - "Handler: func(c echo.Context) error"
+    - "Context binding: c.Bind(), c.QueryParam()"
+
+rpc_framework:
+  name: "Connect RPC + gRPC-Gateway"
+  tool: "buf"
+  config: "proto/buf.yaml"
+  commands:
+    generate: "cd proto && buf generate"
+    lint: "cd proto && buf lint"
+  paths:
+    go: "proto/gen/api/v1/"
+    ts: "web/src/types/proto/"
+  dual_protocol:
+    connect: "/memos.api.v1.*"
+    gateway: "/api/v1/*"
+  interceptors:
+    - Metadata
+    - Logging
+    - Recovery
+    - Auth
+
+database:
+  pattern: "Driver interface + multiple implementations"
+  interface: "store/driver.go"
+  drivers:
+    sqlite:
+      import: "_ \"modernc.org/sqlite\""
+      package: "store/db/sqlite"
+    mysql:
+      import: "github.com/go-sql-driver/mysql"
+      package: "store/db/mysql"
+    postgres:
+      import: "_ \"github.com/lib/pq\""
+      package: "store/db/postgres"
+  migration:
+    pattern: "SQL files per version"
+    location: "store/migration/{driver}/{version}/NN__description.sql"
+    latest: "store/migration/{driver}/LATEST.sql"
+  caching:
+    ttl: "10min"
+    max_items: 1000
+    tracked:
+      - "instance settings"
+      - "users"
+      - "user settings"
+
+authentication:
+  methods:
+    - JWT access token (stateless, 15min)
+    - Refresh token (long-lived, db-validated)
+    - PAT (personal access token, sha256 hash)
+  header: "Authorization: Bearer <token>"
+  context_helpers:
+    - "auth.GetUserID(ctx)"
+    - "auth.GetUserClaims(ctx)"
+
+cli:
+  framework: "Cobra"
+  config: "Viper"
+  env_prefix: "MEMOS"
+  defaults:
+    mode: "dev"
+    port: 8081
+    driver: "sqlite"
+
+testing:
+  framework: "testing"
+  pattern: "test.NewTestingStore(ctx, t)"
+  env_driver: "DRIVER"
+  coverage: "go test -cover ./..."
+
+error_handling:
+  patterns:
+    - "errors.Wrap(err, \"context\")"
+    - "status.Errorf(codes.NotFound, \"msg\")"
+  forbidden:
+    - "fmt.Errorf"
+    - "ioutil.ReadDir"
+
+code_organization:
+  directories:
+    - cmd/: "Entry point"
+    - server/: "HTTP/gRPC server"
+    - server/auth/: "Authentication"
+    - server/router/: "API routing"
+    - server/runner/: "Background tasks"
+    - store/: "Data layer"
+    - store/db/{driver}/: "DB implementations"
+    - store/migration/: "Schema migrations"
+    - store/test/: "Test utilities"
+    - proto/: "Protocol buffers"
+    - plugin/: "Extensible features"
+    - internal/: "Internal utilities"
+  files:
+    - "store.go"
+    - "driver.go"
+    - "migrator.go"
+
+imports:
+  groups:
+    stdlib: "context, fmt, net/http, os, time"
+    third: "echo, cobra, viper, errors, connect, grpc"
+    local: "github.com/usememos/memos/..."
+  order: "Alphabetical within groups"
+  tool: "goimports -w ."
+
+linting:
+  tool: "golangci-lint"
+  config: ".golangci.yaml"
+  linters:
+    - revive
+    - govet
+    - staticcheck
+    - misspell
+    - gocritic
+    - sqlclosecheck
+    - rowserrcheck
+    - godot
+  formatter: "goimports"
+
+workflows:
+  add_endpoint:
+    - "Edit proto/api/v1/*_service.proto"
+    - "Run: cd proto && buf generate"
+    - "Implement in server/router/api/v1/*_service.go"
+    - "Add to acl_config.go if public"
+    - "Add frontend hook in web/src/hooks/"
+  add_model:
+    - "Create migration SQL files"
+    - "Update store/driver.go interface"
+    - "Implement in store/db/{driver}/*.go"
+
+commands:
+  dev: "go run ./cmd/memos --mode dev --port 8081"
+  test: "go test ./..."
+  single_test: "go test -run TestName ./path/..."
+  lint: "golangci-lint run"
+  format: "goimports -w ."
+
+key_files:
+  - "cmd/memos/main.go"
+  - "server/server.go"
+  - "server/auth/authenticator.go"
+  - "store/driver.go"
+  - "store/store.go"
+  - "store/migrator.go"
