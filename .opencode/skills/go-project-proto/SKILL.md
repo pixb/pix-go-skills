@@ -11,7 +11,6 @@ proto/
 ├── buf.gen.yaml                    # Code generation configuration
 ├── buf.yaml                        # Lint and breaking change rules
 ├── buf.lock                        # Dependency lock file (auto-generated)
-├── deps.yaml                       # Dependency configuration
 ├── api/v1/                         # API service definitions
 │   ├── auth_service.proto
 │   ├── instance_service.proto
@@ -31,8 +30,6 @@ proto/
 │   ├── instance_setting.proto
 │   ├── inbox.proto
 │   └── idp.proto
-├── google/                         # Google API protos (via buf.build/googleapis)
-│   └── (downloaded on buf dep get)
 └── gen/                            # Generated code (auto-generated)
     ├── api/v1/
     │   ├── *_pb.go                # Protobuf messages
@@ -94,7 +91,7 @@ plugins:
 ```yaml
 version: v2
 deps:
-  - buf.build/googleapis/googleapis
+  - buf.build/googleapis/googleapis  # Google APIs (downloaded to buf cache, not in project)
 
 lint:
   use:
@@ -299,7 +296,7 @@ optional string parent = 16 [
 ## Commands
 
 ```bash
-# Install dependencies (downloads googleapis)
+# Install dependencies (downloads googleapis to buf cache)
 cd proto && buf dep update
 
 # Generate code from proto files
