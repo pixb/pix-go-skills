@@ -1,96 +1,6 @@
 # Pix Go Skills
 
-AI Agent 开发规范技能库，用于 Go 项目开发时快速选择技术方案。
-
-## 使用方法
-
-### OpenCode
-
-**全局安装（所有项目可用）**
-
-```bash
-# Windows
-mkdir -p %APPDATA%\opencode\skills
-cp -r .opencode/skills/* %APPDATA%\opencode\skills\
-
-# Linux/macOS
-mkdir -p ~/.config/opencode/skills
-cp -r .opencode/skills/* ~/.config/opencode/skills/
-```
-
-**项目安装（仅当前项目可用）**
-
-```bash
-mkdir -p .opencode/skills
-cp -r .opencode/skills/* .opencode/skills/
-```
-
-**对话中使用**
-
-```bash
-/skill: go-project-overview   # 项目概述
-/skill: go-project-main       # 主入口、CLI、配置
-/skill: go-project-proto      # Proto 配置
-/skill: go-project-server     # Server 实现
-/skill: go-project-store      # Store 层
-/skill: go-project-conventions # 代码规范
-```
-
-AI 会自动发现并加载相关 skill。
-
-### 向 AI 提问示例
-
-```
-创建新项目
-> 帮我创建一个 Go Web 项目，使用 Echo 框架和 PostgreSQL
-
-添加 API
-> 为用户模块添加 Create/Get/List/Delete 接口，使用 buf 管理 proto
-
-添加模型
-> 创建一个 Memo 模型，包含 content、creator_id 字段，并添加迁移文件
-
-实现认证
-> 为项目添加 JWT 认证中间件，支持 access token 和 refresh token
-
-代码规范
-> 检查我的代码是否符合 go-project-conventions 规范
-```
-
-### 其他 IDE
-
-- **Cursor**: 放入 `.cursor/rules/`
-- **Claude**: 放入 `~/.claude/skills/`
-- **Copilot**: 放入 `.github/copilot-instructions.md`
-
-## 目录结构
-
-```
-pix-go-skills/
-├── README.md
-├── go-project.yaml              # 备用 YAML 格式
-├── skills-test-doc/             # 测试文档
-├── memos-skills-test-doc/       # memos 专用测试
-└── .opencode/
-    └── skills/
-        ├── go-project-overview/      # 项目概述
-        ├── go-project-main/          # 主入口、CLI、配置
-        ├── go-project-proto/         # Proto 配置
-        ├── go-project-server/        # Server 实现
-        ├── go-project-store/         # Store 层
-        └── go-project-conventions/   # 代码规范
-```
-
-## 技能列表
-
-| Skill | 描述 | 行数 |
-|-------|------|------|
-| `go-project-overview` | 项目结构、技术栈概述 | 70 |
-| `go-project-main` | CLI、配置、服务器启动 | 120 |
-| `go-project-proto` | buf 配置、proto 规范 | 80 |
-| `go-project-server` | Echo + Connect RPC + 拦截器 | 150 |
-| `go-project-store` | Driver 接口、缓存、迁移 | 220 |
-| `go-project-conventions` | 错误处理、import、lint | 80 |
+AI Agent 开发规范技能库，基于 memos 项目架构，用于 Go Web 项目开发。
 
 ## 技术栈
 
@@ -104,21 +14,136 @@ pix-go-skills/
 | 认证 | JWT + PAT |
 | Lint | golangci-lint |
 
-## 添加新技能
+## 技能列表
 
-1. 创建 `.opencode/skills/<name>/SKILL.md`
-2. Frontmatter 包含 `name` 和 `description`
-3. 建议控制在 200 行以内
+| Skill | 描述 | 专注领域 | 行数 |
+|-------|------|---------|------|
+| `go-project-overview` | 项目结构、技术栈、命令 | 项目入口、技术选型 | 143 |
+| `go-project-main` | CLI、Cobra/Viper、Profile | 入口、配置、Signal | 212 |
+| `go-project-server` | Echo、cmux、双协议、Interceptors | 服务器、路由、拦截器 | 317 |
+| `go-project-proto` | buf 配置、proto 定义模式 | API 定义、代码生成 | 268 |
+| `go-project-store` | Driver 接口、Store 包装器、迁移 | 数据层、缓存、Schema | 356 |
+| `go-project-conventions` | 错误处理、import 规范、lint | 代码风格 | 101 |
 
-## 测试验证
+**总计**: 1397 行
+
+## 技能职责
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    go-project-overview                   │
+│         项目结构 | 技术栈 | 命令 | 工作流 | Skill Map    │
+└─────────────────────────────────────────────────────────┘
+                          │
+          ┌───────────────┼───────────────┐
+          ▼               ▼               ▼
+┌─────────────┐   ┌─────────────┐   ┌─────────────┐
+│ go-project- │   │ go-project- │   │  go-project │
+│    main     │   │   server    │   │   -proto    │
+│ CLI/配置    │   │ Echo/cmux   │   │   buf/proto │
+└─────────────┘   └─────────────┘   └─────────────┘
+                          │
+                          ▼
+                ┌─────────────────┐
+                │ go-project-store│
+                │ Driver/迁移/缓存│
+                └─────────────────┘
+                          │
+                          ▼
+                ┌─────────────────┐
+                │go-project-      │
+                │conventions      │
+                │ 代码规范        │
+                └─────────────────┘
+```
+
+## 使用方法
+
+### OpenCode
+
+**全局安装（推荐）**
 
 ```bash
-# 通用 Go 项目测试
-cd skills-test-doc && ./run-tests.sh
-
-# memos 专用场景测试
-cd memos-skills-test-doc && ./run-tests.sh
+mkdir -p ~/.config/opencode/skills
+cp -r .opencode/skills/* ~/.config/opencode/skills/
 ```
+
+**项目安装**
+
+```bash
+mkdir -p .opencode/skills
+cp -r .opencode/skills/* .opencode/skills/
+```
+
+### 向 AI 提问
+
+```
+创建新项目
+> 帮我创建一个 Go Web 项目，参考 go-project-overview 的结构
+
+实现服务器
+> 使用 go-project-server 的模式添加 cmux 端口复用
+
+添加 API
+> 参考 go-project-proto 为用户模块添加 proto 定义
+
+数据模型
+> 参考 go-project-store 创建一个 Memo 模型和迁移文件
+
+代码检查
+> 检查代码是否符合 go-project-conventions 规范
+```
+
+## 目录结构
+
+```
+pix-go-skills/
+├── README.md
+├── go-project.yaml              # YAML 格式参考
+├── skills-test-doc/             # 通用测试场景
+├── .opencode/
+│   └── skills/
+│       ├── go-project-overview/      # 项目入口
+│       ├── go-project-main/          # CLI/配置
+│       ├── go-project-server/        # 服务器
+│       ├── go-project-proto/         # Proto
+│       ├── go-project-store/         # 数据层
+│       └── go-project-conventions/   # 规范
+```
+
+## 工作流参考
+
+### 添加 API 端点
+
+```
+1. proto/api/v1/*_service.proto  (go-project-proto)
+2. buf generate                   (go-project-overview)
+3. server/router/api/v1/*_service.go  (go-project-server)
+4. Register in v1.go             (go-project-server)
+5. Add to acl_config.go          (go-project-server)
+```
+
+### 添加数据库模型
+
+```
+1. store/migration/{driver}/NN__desc.sql  (go-project-store)
+2. Update LATEST.sql                       (go-project-store)
+3. Update store/driver.go interface        (go-project-store)
+4. Implement in store/db/{driver}/*.go    (go-project-store)
+```
+
+### 添加后台任务
+
+```
+1. server/runner/*.go   (go-project-server)
+2. Register in StartBackgroundRunners  (go-project-server)
+```
+
+## 其他 IDE
+
+- **Cursor**: 放入 `.cursor/rules/`
+- **Claude**: 放入 `~/.claude/skills/`
+- **Copilot**: 放入 `.github/copilot-instructions.md`
 
 ## License
 
