@@ -281,6 +281,7 @@ import v1pb "github.com/usememos/memos/gen/api/v1"
 3. **Resource patterns**: Use `google.api.resource` for REST resources
 4. **Field behavior**: Always annotate REQUIRED/OUTPUT_ONLY/OPTIONAL
 5. **Method signature**: Document with `google.api.method_signature`
+6. **RESTful HTTP paths**: HTTP paths in proto annotations must comply with RESTful API conventions, using appropriate HTTP methods and resource-based URLs
 
 ## Related Skills
 
